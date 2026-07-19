@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>小学生 漢字学習ノート</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>小学生 漢字学習ノート</h1>
+        <p>学年別漢字配当表（平成29年告示）対応</p>
+      </div>
+      <div class="header-actions">
+        <select id="themeSelect" aria-label="テーマ">
+          <option value="light">ライト</option>
+          <option value="pastel">パステルカラー</option>
+          <option value="sepia">レトロセピア</option>
+          <option value="gray">グレースケール</option>
+          <option value="dark">ダーク</option>
+        </select>
+        <button id="sourceBtn" type="button">データ出典</button>
+        <button id="helpBtn" type="button">使い方</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="card" id="userCard">
+        <div class="section-title">
+          <h2>ユーザー設定</h2>
+          <span id="dataStatus" class="badge" title="漢字データを確認しています"
+            >漢字データ確認中</span
+          >
+        </div>
+
+        <div class="form-grid">
+          <label
+            >ユーザー
+            <select id="userSelect"></select>
+          </label>
+          <label
+            >ユーザー名（任意）
+            <input
+              id="userName"
+              maxlength="40"
+              placeholder="ニックネームを設定しましょう"
+            />
+          </label>
+          <label
+            >学年
+            <select id="gradeSelect">
+              <option value="1">1年生</option>
+              <option value="2">2年生</option>
+              <option value="3">3年生</option>
+              <option value="4">4年生</option>
+              <option value="5">5年生</option>
+              <option value="6">6年生</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="settings-actions" aria-label="ユーザー設定操作">
+          <div class="settings-action-line">
+            <button class="primary" id="saveUserBtn" type="button">
+              設定を保存
+            </button>
+          </div>
+          <div class="settings-action-line">
+            <button id="newUserBtn" type="button">新しいユーザー</button>
+          </div>
+          <div class="settings-action-line">
+            <button id="exportUserBtn" type="button">
+              このユーザーをCSV出力
+            </button>
+            <button id="deleteUserBtn" class="danger" type="button">
+              このユーザーを削除
+            </button>
+          </div>
+          <div class="settings-action-line">
+            <button id="exportAllBtn" type="button">
+              全ユーザーを一括CSV出力
+            </button>
+            <button id="deleteAllBtn" class="danger" type="button">
+              全データを削除
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="stats-grid">
+        <article class="stat">
+          <span>現在の学年</span><strong id="statGrade">-</strong>
+        </article>
+        <article class="stat">
+          <span>習った漢字</span><strong id="statLearned">0 / 0</strong>
+        </article>
+        <article class="stat">
+          <span>クイズ回数</span><strong id="statQuiz">0</strong>
+        </article>
+        <article class="stat">
+          <span>通算正答率</span><strong id="statRate">-</strong>
+        </article>
+      </section>
+
+      <section class="card">
+        <div class="section-title">
+          <div>
+            <h2>今年の学年で習う漢字</h2>
+            <p>漢字をクリックすると「習った」印を付けたり外したりできます。</p>
+          </div>
+          <div class="legend">
+            <span class="kanji-chip learned">習</span>習った
+          </div>
+        </div>
+        <div id="kanjiGrid" class="kanji-grid"></div>
+      </section>
+
+      <section class="quiz-columns">
+        <section class="card quiz-setup">
+          <h2>今の学年の漢字クイズ</h2>
+          <p>現在の学年で「習った」印を付けた漢字だけから出題します。</p>
+          <p id="currentQuizNotice" class="quiz-notice" aria-live="polite">
+            10字以上に「習った」印を付けると利用できます。
+          </p>
+          <div id="currentQuizControls"></div>
+          <button
+            class="primary start-quiz"
+            data-scope="current"
+            type="button"
+            disabled
+          >
+            クイズ開始
+          </button>
+        </section>
+        <section class="card quiz-setup">
+          <h2>前の学年の漢字クイズ</h2>
+          <p id="previousDescription">前の学年までに習う漢字から出題します。</p>
+          <div id="previousQuizControls"></div>
+          <button
+            class="primary start-quiz"
+            data-scope="previous"
+            type="button"
+          >
+            クイズ開始
+          </button>
+        </section>
+      </section>
+
+      <section class="card hidden" id="quizPanel">
+        <div class="quiz-head">
+          <div>
+            <span id="quizScope" class="badge"></span>
+            <h2 id="quizTitle">漢字クイズ</h2>
+          </div>
+          <button id="quitQuizBtn" class="danger" type="button" disabled>
+            途中でやめる
+          </button>
+        </div>
+        <div class="progress" aria-label="クイズ進行状況">
+          <div id="progressBar"></div>
+        </div>
+        <p id="quizProgressText"></p>
+        <div id="questionArea" class="question-area"></div>
+        <div id="answerArea" class="answer-grid"></div>
+        <div id="feedback" class="feedback" aria-live="polite"></div>
+        <button id="nextBtn" class="primary hidden" type="button">
+          次の問題
+        </button>
+      </section>
+
+      <section class="card">
+        <div class="section-title">
+          <div>
+            <h2>クイズ結果</h2>
+            <p>選択中のユーザーの結果を新しい順に表示します。</p>
+          </div>
+          <button id="clearResultsBtn" class="danger" type="button">
+            結果を全削除
+          </button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>日時</th>
+                <th>範囲</th>
+                <th>形式</th>
+                <th>結果</th>
+                <th>状態</th>
+              </tr>
+            </thead>
+            <tbody id="resultBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        学年別配当漢字：文部科学省「小学校学習指導要領（平成29年告示）別表
+        学年別漢字配当表」 ／
+        小学校段階の音訓：文部科学省「音訓の小・中・高等学校段階別割り振り表」（平成29年3月）
+      </p>
+      <p>
+        読み表示の補助情報：<a
+          href="https://kanjiapi.dev/"
+          target="_blank"
+          rel="noopener noreferrer"
+          >KanjiAPI.dev</a
+        >・
+        <a
+          href="https://www.edrdg.org/kanjidic/kanjd2index_legacy.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          >KANJIDIC2（EDRDG）</a
+        >
+      </p>
+    </footer>
+
+    <dialog id="helpDialog">
+      <h2>使い方</h2>
+      <ol>
+        <li>ユーザー名と学年を設定して保存します。</li>
+        <li>習った漢字をクリックして印を付けます。</li>
+        <li>今の学年のクイズは、10字以上に印を付けると開始できます。</li>
+        <li>クイズ形式と問題数を選び、開始します。</li>
+        <li>結果や学習状況はブラウザーのローカルストレージに保存されます。</li>
+        <li>CSV出力は学習状況とクイズ結果をまとめて保存します。</li>
+      </ol>
+      <p>
+        初回は送り仮名の区切りなどを補うため、公開APIから漢字の読み詳細を取得します。進捗と推定残り時間は画面に表示されます。
+      </p>
+      <p>
+        クイズの読みは、文部科学省資料で小学校段階に割り振られた音訓を基本にしています。特別なもの・用法の狭い読みは、通常の読みがある漢字では出題対象から外しています。
+      </p>
+      <button id="closeHelpBtn" class="primary" type="button">閉じる</button>
+    </dialog>
+
+    <dialog id="sourceDialog">
+      <h2>データ出典・ライセンス</h2>
+      <dl class="source-list">
+        <dt>学年別配当漢字</dt>
+        <dd>
+          <a
+            href="https://www.mext.go.jp/component/a_menu/education/micro_detail/__icsFiles/afieldfile/2018/09/05/1384661_4_3_2.pdf#page=43"
+            target="_blank"
+            rel="noopener noreferrer"
+            >文部科学省「小学校学習指導要領（平成29年告示）」別表
+            学年別漢字配当表</a
+          >
+        </dd>
+        <dt>小学校段階の音訓</dt>
+        <dd>
+          <a
+            href="https://www.mext.go.jp/a_menu/shotou/new-cs/__icsFiles/afieldfile/2017/05/15/1385768.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            >文部科学省「音訓の小・中・高等学校段階別割り振り表」（平成29年3月）</a
+          >
+        </dd>
+        <dt>API</dt>
+        <dd>
+          <a
+            href="https://kanjiapi.dev/"
+            target="_blank"
+            rel="noopener noreferrer"
+            >KanjiAPI.dev</a
+          >（送り仮名の区切りなど、読み表示の補助情報に利用）
+        </dd>
+        <dt>漢字・読み情報</dt>
+        <dd>
+          <a
+            href="https://www.edrdg.org/kanjidic/kanjd2index_legacy.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            >KANJIDIC2</a
+          >、Copyright © Electronic Dictionary Research and Development
+          Group。<a
+            href="https://www.edrdg.org/edrdg/licence.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            >EDRDGのライセンス</a
+          >に基づき利用しています。
+        </dd>
+      </dl>
+      <p class="muted">
+        本アプリは、文部科学省、KanjiAPI.dev、EDRDGから承認・推奨を受けたものではありません。
+      </p>
+      <div class="button-row">
+        <button id="refreshDataBtn" type="button">
+          読み詳細データを再取得
+        </button>
+        <button id="closeSourceBtn" class="primary" type="button">
+          閉じる
+        </button>
+      </div>
+    </dialog>
+
+    <div
+      id="loadingOverlay"
+      class="loading-overlay hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="loadingTitle"
+    >
+      <div class="loading-card">
+        <div class="loading-spinner" aria-hidden="true"></div>
+        <h2 id="loadingTitle">漢字データを確認しています</h2>
+        <p id="loadingMessage">端末内の保存データを確認しています。</p>
+        <div
+          id="loadingProgress"
+          class="loading-progress"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <div id="loadingProgressBar"></div>
+        </div>
+        <p id="loadingProgressText" class="loading-progress-text">
+          全体 0 / 0件（0%）
+        </p>
+        <div class="loading-details">
+          <span id="loadingItemText">準備中</span>
+          <span id="loadingEta">残り時間を計算中</span>
+        </div>
+        <p class="loading-note">
+          初回は1,026字分の読み詳細を取得するため、回線状況によって数分かかることがあります。取得済みの部分は端末内に保存されます。
+        </p>
+        <div class="loading-buttons">
+          <button id="loadingRetryBtn" class="primary hidden" type="button">
+            再試行
+          </button>
+          <button id="loadingContinueBtn" class="hidden" type="button">
+            文科省データのみで開始
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <noscript
+      ><p class="noscript">
+        このアプリを利用するにはJavaScriptを有効にしてください。
+      </p></noscript
+    >
+    <script src="kanji-data.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
